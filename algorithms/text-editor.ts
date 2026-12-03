@@ -44,28 +44,28 @@ class TextEditor {
     cursor: number;
     edits: Edit[];
     constructor() {
-        this.storage = [] //[h, e, l, l, o, "", w, o, r]
-        this.edits = [] // [{append, hello}, {append, world}, {delete, 6}]  
-//                                                   i
+        this.storage = []
+        this.edits = []
         this.cursor = this.edits.length - 1    
     }
 
     append(text: string): void {
         if (text.length === 0) return // return early if input is empty
         this.storage.push(...text)
+        this.edits.splice(this.cursor + 1) // append chooses a new direction so discard any old edits
         this.edits.push({command: "append", text: text})
         this.cursor = this.edits.length - 1
-        this.edits.splice(this.cursor + 1) // append chooses a new direction so discard any old edits
         return
     }
 
     delete(numOfChars: number): void {
-        if (numOfChars === 0) return
         numOfChars = Math.min(numOfChars, this.storage.length)
+        if (numOfChars === 0) return
         const chars = this.storage.splice(this.storage.length - numOfChars, numOfChars)
+        this.edits.splice(this.cursor + 1) // delete chooses a new direction so discard any old edits
         this.edits.push({command: "delete", text: chars.join("")})
         this.cursor = this.edits.length - 1
-        this.edits.splice(this.cursor + 1) // delete chooses a new direction so discard any old edits
+        
         return
     } 
 
@@ -136,11 +136,17 @@ editor.redo()
 console.assert(editor.getText() === "hello world hi", `redo should work got ${JSON.stringify(editor.getText())}`)
 
 
-// editor.append(" goodbye")
-// console.assert(editor.getText() === "hello goodbye", `append again shoudl work got ${JSON.stringify(editor.getText())}`)
-// editor.undo()
-// console.assert(editor.getText() === "hello", `undo shoudl work got ${JSON.stringify(editor.getText())}`)
-// editor.redo()
-// console.assert(editor.getText() === "hello goodbye", `redo shoudl work got ${JSON.stringify(editor.getText())}`)
+const test = new TextEditor()
+test.append("hello")
+test.append("b") // hellob
+test.undo() // hello
+test.append("c") // helloc
 
+test.undo() // hello
+console.assert(test.getText() === "hello")
 
+test.undo()
+console.assert(
+    test.getText() === "",
+    `Expected empty text, got ${JSON.stringify(test.getText())}`
+)
