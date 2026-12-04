@@ -37,17 +37,22 @@ Constraints
 - You may use standard TypeScript data structures.
  * 
  * Task
- * - parent: Task
+ * - parent: Task | null
  * - complete: bool
  * - text: string
  * - id: number
+ * - children: Task[]
  * 
  * 
  * TodoList
- * - taskStorage: Task Set
- * - taskList: Map<number(taksId), Task>. 
+ * - taskList: Task[]
+ * - taskStorage: Map<number(taksId), Task>. 
+ * - currentId
  * 
- * 
+ * a
+ *   b
+ *     c
+ *   d
  * 
  * addTask(text:str, parentId?:number) :void
  * - create a Task node and add it to the parents children if parent id is passed (time O(n))
@@ -65,3 +70,129 @@ toggleTask(id): Task
 getAllTasks(): Task[][] 
 - BFS through the TaskStorage and store all the tasks in an [][]
 */
+
+type Task = {
+    id: number
+    completed: boolean
+    text: string
+    parentId: number | null
+    children: Task[]
+}
+
+class TodoList {
+    rootTaskList: Task[]
+    taskStorage: Map<number, Task>
+    counter: number
+    constructor() {
+        this.rootTaskList = [] 
+        this.taskStorage = new Map()
+        this.counter = 1
+    }
+
+    addTask(text: string, parentId?: number): void {
+        const task = {
+            id: this.counter,
+            completed: false,
+            text: text,
+            parentId:  parentId ?? null,
+            children: []
+        }
+
+        if (parentId === undefined) {
+            this.rootTaskList.push(task)
+        } else {
+            const parentTask = this.taskStorage.get(parentId)
+            if (!parentTask) {
+                throw new Error('Parent task not found')
+            }
+            parentTask.children.push(task)
+        }
+        this.taskStorage.set(this.counter, task)
+        this.counter++
+        return
+    }
+
+    getTask(id: number): Task {
+        const task = this.taskStorage.get(id)
+        if (!task) {
+            throw new Error('Task not found')
+        }
+        return task
+    }
+
+    toggleTask(id:number): Task {
+        const task = this.taskStorage.get(id)
+        if (!task) {
+            throw new Error('Task not found')
+        }
+        task.completed = !task.completed
+        return task
+    }
+
+    removeTask(id: number): void {
+        const task = this.taskStorage.get(id)
+        if (!task) {
+            return
+        }
+        // remove id from parent's children
+        const parentTaskId = task.parentId
+        
+        if (parentTaskId !== null) {
+            const taskParent = this.taskStorage.get(parentTaskId)
+            if (!taskParent) return
+            const filtered = taskParent.children.filter((child) => child.id !== id)
+            taskParent.children = filtered
+        } else {
+            // remove from root task list
+            const filtered = this.rootTaskList.filter((rootTask) => rootTask.id !== id)
+            this.rootTaskList = filtered
+        }
+
+        // remove tasks children
+        for (const child of [...task.children]) {
+            this.removeTask(child.id)
+        }
+
+        // remove from taskstorage
+        this.taskStorage.delete(id)
+        return
+    }
+
+    getAllTasks(): Task[] {
+        return this.rootTaskList
+    }
+}
+
+
+const tl = new TodoList()
+tl.addTask("buy groceries")
+console.assert(tl.getTask(1).id === 1, "get task Id 1") // no parent
+
+tl.addTask("go to store")
+tl.toggleTask(2)
+console.assert(tl.getTask(2).completed === true, "can completed a task") // complete a task
+
+
+
+function assertTaskDeleted(tl: TodoList, id: number): void {
+    let errorThrown = false
+
+    try {
+        tl.getTask(id)
+    } catch {
+        errorThrown = true
+    }
+    console.assert(errorThrown === true, `error correctly thrown for task ${id}`)
+}
+
+
+const todo = new TodoList()
+todo.addTask("Parent")      // 1
+todo.addTask("Child A", 1)  // 2
+todo.addTask("Child B", 1)  // 3
+todo.addTask("Child C", 1)  // 4
+
+todo.removeTask(1)
+
+console.assert(todo.taskStorage.size === 0, "Subtree deletion failed")
+console.assert(todo.rootTaskList.length === 0, "Root deletion failed")
