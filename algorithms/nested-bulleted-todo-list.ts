@@ -71,7 +71,7 @@ getAllTasks(): Task[][]
 - BFS through the TaskStorage and store all the tasks in an [][]
 */
 
-type Task = {
+export type Task = {
     id: number
     completed: boolean
     text: string
@@ -79,7 +79,7 @@ type Task = {
     children: Task[]
 }
 
-class TodoList {
+export class TodoList {
     rootTaskList: Task[]
     taskStorage: Map<number, Task>
     counter: number
@@ -134,9 +134,9 @@ class TodoList {
         if (!task) {
             return
         }
-        // remove id from parent's children
+
+        // remove id from parent
         const parentTaskId = task.parentId
-        
         if (parentTaskId !== null) {
             const taskParent = this.taskStorage.get(parentTaskId)
             if (!taskParent) return
@@ -148,51 +148,20 @@ class TodoList {
             this.rootTaskList = filtered
         }
 
-        // remove tasks children
-        for (const child of [...task.children]) {
-            this.removeTask(child.id)
-        }
-
-        // remove from taskstorage
-        this.taskStorage.delete(id)
+        // remove children ONLY from the taskStorage.  We don't care about the children arrays. 
+        this.removeFromStorage(task)
         return
     }
 
     getAllTasks(): Task[] {
         return this.rootTaskList
     }
-}
 
-
-const tl = new TodoList()
-tl.addTask("buy groceries")
-console.assert(tl.getTask(1).id === 1, "get task Id 1") // no parent
-
-tl.addTask("go to store")
-tl.toggleTask(2)
-console.assert(tl.getTask(2).completed === true, "can completed a task") // complete a task
-
-
-
-function assertTaskDeleted(tl: TodoList, id: number): void {
-    let errorThrown = false
-
-    try {
-        tl.getTask(id)
-    } catch {
-        errorThrown = true
+    private removeFromStorage(task: Task): void {
+        for (const child of task.children) {
+            this.removeFromStorage(child)    
+        }
+        this.taskStorage.delete(task.id)
+        return
     }
-    console.assert(errorThrown === true, `error correctly thrown for task ${id}`)
 }
-
-
-const todo = new TodoList()
-todo.addTask("Parent")      // 1
-todo.addTask("Child A", 1)  // 2
-todo.addTask("Child B", 1)  // 3
-todo.addTask("Child C", 1)  // 4
-
-todo.removeTask(1)
-
-console.assert(todo.taskStorage.size === 0, "Subtree deletion failed")
-console.assert(todo.rootTaskList.length === 0, "Root deletion failed")
