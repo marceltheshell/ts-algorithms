@@ -91,6 +91,17 @@ class TodoList {
         return task
     }
 
+    insertTask(text: string, idx?: number): Task {
+        const newTask = {
+            id: crypto.randomUUID(),
+            text,
+            completed: false
+        }
+
+        this.storage.splice(idx, 0, newTask)
+        return newTask
+    }
+
     toggleTask(id: number) : void  {
         const task = this.storage.get(id)
         if (!task) throw new Error(`No task with id ${id}`)
@@ -116,7 +127,7 @@ class TodoList {
     }
 
     getAllTasks(): Task[] {
-        return this.topLevelTasks
+        return this.topLevelTasks.map(task => ({...task}))
     }
 
     removeNestedTask(task: Task): void {
